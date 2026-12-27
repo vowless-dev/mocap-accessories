@@ -9,6 +9,7 @@ import io.wispforest.accessories.api.attributes.SlotAttribute;
 import io.wispforest.accessories.api.client.AccessoriesRendererRegistry;
 import io.wispforest.accessories.api.client.AccessoryRenderer;
 import io.wispforest.accessories.api.slot.SlotReference;
+import io.wispforest.accessories.data.SlotTypeLoader;
 import io.wispforest.accessories.networking.AccessoriesNetworking;
 import io.wispforest.accessories.networking.server.SyncCosmeticToggle;
 import net.minecraft.client.Minecraft;
@@ -70,6 +71,11 @@ public class TestSlots
 			}
 		});
 		return map;
+	}
+
+	static boolean hasSlot(Player player, String slot)
+	{
+		return SlotTypeLoader.getSlotType(player.level(), slot) != null;
 	}
 
 	static void put(ServerPlayer player, String slot, int index, boolean cosmetic, ItemStack stack)

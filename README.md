@@ -1,8 +1,13 @@
 # Mocap Plus - Accessories
 
-Records items in slots of [Accessories](https://modrinth.com/mod/accessories), also cosmetic and hidden ones. Actors wear them, but the items have no effects or abilities.
+Makes items in [Accessories](https://modrinth.com/mod/accessories) slots show up in mocap recordings, also cosmetic and hidden ones. Actors put them on and take them off like the recorded player, but the items have no effects.
 
-Needs [Mocap Plus](https://modrinth.com/mod/mocap-plus) 1.5.4 or newer. Only needed on the server.
+**How to use it**
+1. Install [Mocap Plus](https://modrinth.com/mod/mocap-plus), Accessories and this addon
+2. Record with `/mocap record <name>` and stop with `/mocap stop`
+3. Play it with `/mocap play <name>`
+
+Only the server needs this addon. Recordings from before you installed it need to be redone.
 
 ## Building
 

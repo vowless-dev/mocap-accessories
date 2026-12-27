@@ -1,0 +1,31 @@
+plugins
+{
+	id "net.neoforged.moddev" version "${neoforge_moddev_version}"
+}
+
+neoForge
+{
+	version = neoforge_version
+
+	runs
+	{
+		client { client() }
+		server { server() }
+		gameTestServer { type = "gameTestServer" }
+	}
+
+	mods
+	{
+		"${mod_id}" { sourceSet sourceSets.main }
+	}
+}
+
+// Plays a test in the game: "gradlew :neoforge:runClient -PclientTest"
+if (project.hasProperty("clientTest")) { sourceSets.main.java.srcDirs "src/clientTest/java", project(":common").file("src/clientTest/java") }
+
+dependencies
+{
+	// Mocap Plus, Accessories, owo-lib and libraries used by it, see README
+	implementation fileTree(dir: rootProject.file("libs/neoforge"), include: "*.jar")
+	compileOnly fileTree(dir: rootProject.file("libs/nested"), include: "*.jar") // libraries from inside of the mods
+}

@@ -2,7 +2,7 @@
 
 Records items in slots of [Accessories](https://modrinth.com/mod/accessories), also cosmetic and hidden ones. Actors wear them, but the items have no effects or abilities.
 
-Needs [Mocap Plus](https://modrinth.com/mod/mocap-plus) 1.5.4 or newer. Only needed on the server.
+Needs [Mocap Plus](https://modrinth.com/mod/mocap-plus) 1.5.4 or newer. Only needed on the server. On NeoForge, owo-lib only works with NeoForge 21.8.54 or older.
 
 ## Building
 

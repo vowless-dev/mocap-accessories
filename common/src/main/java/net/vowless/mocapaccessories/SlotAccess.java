@@ -69,7 +69,7 @@ public class SlotAccess
 			if (item.index() >= container.getSize()) { continue; }
 
 			(item.cosmetic() ? container.getCosmeticAccessories() : container.getAccessories()).setItem(item.index(), item.itemStack());
-			if (item.index() < container.renderOptions().size()) { container.renderOptions().set(item.index(), item.visible()); }
+			container.setShouldRender(item.index(), item.visible());
 		}
 
 		// players who come later get the same from Accessories
@@ -80,7 +80,7 @@ public class SlotAccess
 	{
 		container.getAccessories().clearContent();
 		container.getCosmeticAccessories().clearContent();
-		Collections.fill(container.renderOptions(), true);
+		for (int i = 0; i < container.getSize(); i++) { container.setShouldRender(i, true); }
 	}
 
 	private static void addSlots(AccessoriesContainer container, int count)

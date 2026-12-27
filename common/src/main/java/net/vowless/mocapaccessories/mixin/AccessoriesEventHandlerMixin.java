@@ -1,6 +1,6 @@
 package net.vowless.mocapaccessories.mixin;
 
-import io.wispforest.accessories.impl.AccessoriesEventHandler;
+import io.wispforest.accessories.impl.event.AccessoriesEventHandler;
 import net.minecraft.world.entity.LivingEntity;
 import net.vowless.mocapaccessories.SlotAccess;
 import org.spongepowered.asm.mixin.Mixin;

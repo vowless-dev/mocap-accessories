@@ -3,22 +3,27 @@ package net.vowless.mocapaccessories.test;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.wispforest.accessories.api.AccessoriesCapability;
-import io.wispforest.accessories.api.AccessoryItem;
+import io.wispforest.accessories.api.core.AccessoryItem;
 import io.wispforest.accessories.api.attributes.AccessoryAttributeBuilder;
 import io.wispforest.accessories.api.attributes.SlotAttribute;
 import io.wispforest.accessories.api.client.AccessoriesRendererRegistry;
-import io.wispforest.accessories.api.client.AccessoryRenderer;
+import io.wispforest.accessories.api.client.renderers.AccessoryRenderer;
+import io.wispforest.accessories.api.slot.SlotPath;
 import io.wispforest.accessories.api.slot.SlotReference;
 import io.wispforest.accessories.data.SlotTypeLoader;
+import io.wispforest.accessories.impl.core.AccessoriesHolderImpl;
 import io.wispforest.accessories.networking.AccessoriesNetworking;
 import io.wispforest.accessories.networking.server.SyncCosmeticToggle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.entity.state.PlayerRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -27,6 +32,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
+import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -43,9 +49,9 @@ public class TestSlots
 	static final Map<Integer, TreeSet<String>> rendered = new ConcurrentHashMap<>();
 	static volatile int actorTicks = 0, playerTicks = 0;
 
-	static Item create(boolean crown)
+	static Item create(boolean crown, ResourceLocation id)
 	{
-		Item item = new TestAccessory();
+		Item item = new TestAccessory(id);
 		if (crown) { CROWN = item; }
 		else { PACK = item; }
 		return item;
@@ -90,6 +96,18 @@ public class TestSlots
 		AccessoriesNetworking.sendToServer(new SyncCosmeticToggle(null, slot, index));
 	}
 
+	/** This version of Accessories crashes if a slot of a player is removed from the data packs, even if it's empty. */
+	static void forgetSlot(Player player, String slot)
+	{
+		try
+		{
+			Field field = AccessoriesHolderImpl.class.getDeclaredField("slotContainers");
+			field.setAccessible(true);
+			((Map<?, ?>)field.get(AccessoriesHolderImpl.getHolder(player))).remove(slot);
+		}
+		catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+	}
+
 	static Map<String, String> dataPack()
 	{
 		return Map.of("data/accessories/accessories/slot/special.json", "{ \"amount\": 1, \"operation\": \"set\" }",
@@ -99,7 +117,7 @@ public class TestSlots
 	/** Gives health and two more rings. */
 	static class TestAccessory extends AccessoryItem
 	{
-		TestAccessory() { super(new Item.Properties().stacksTo(1)); }
+		TestAccessory(ResourceLocation id) { super(new Item.Properties().stacksTo(1).setId(ResourceKey.create(Registries.ITEM, id))); }
 
 		@Override public void tick(ItemStack stack, SlotReference slot)
 		{
@@ -120,11 +138,12 @@ public class TestSlots
 	/** Gold on the head, diamond on the back. */
 	static class BlockRenderer implements AccessoryRenderer
 	{
-		@Override public <M extends LivingEntity> void render(ItemStack stack, SlotReference slot, PoseStack poses, EntityModel<M> model, MultiBufferSource buffers,
-				int light, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float headYaw, float headPitch)
+		@Override public <S extends LivingEntityRenderState> void render(ItemStack stack, SlotPath slot, PoseStack poses, EntityModel<S> model, S state,
+				MultiBufferSource buffers, int light, float partialTicks)
 		{
+			if (!(state instanceof PlayerRenderState player)) { return; }
 			boolean cosmetic = slot.slotName().equals(HEAD) && stack.getItem() == PACK;
-			rendered.computeIfAbsent(slot.entity().getId(), (id) -> new TreeSet<>()).add(slot.slotName() + slot.slot() + (cosmetic ? " cosmetic" : ""));
+			rendered.computeIfAbsent(player.id, (id) -> new TreeSet<>()).add(slot.slotName() + slot.index() + (cosmetic ? " cosmetic" : ""));
 			draw(stack.getItem() == CROWN, poses, buffers, light);
 		}
 	}

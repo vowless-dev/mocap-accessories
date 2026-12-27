@@ -3,22 +3,29 @@ package net.vowless.mocapaccessories.test;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.wispforest.accessories.api.AccessoriesCapability;
-import io.wispforest.accessories.api.AccessoryItem;
+import io.wispforest.accessories.api.core.AccessoryItem;
 import io.wispforest.accessories.api.attributes.AccessoryAttributeBuilder;
 import io.wispforest.accessories.api.attributes.SlotAttribute;
+import io.wispforest.accessories.api.client.AccessoriesRenderStateKeys;
 import io.wispforest.accessories.api.client.AccessoriesRendererRegistry;
-import io.wispforest.accessories.api.client.AccessoryRenderer;
+import io.wispforest.accessories.api.client.AccessoryRenderState;
+import io.wispforest.accessories.api.client.renderers.AccessoryRenderer;
+import io.wispforest.accessories.api.slot.SlotPath;
 import io.wispforest.accessories.api.slot.SlotReference;
 import io.wispforest.accessories.data.SlotTypeLoader;
 import io.wispforest.accessories.networking.AccessoriesNetworking;
 import io.wispforest.accessories.networking.server.SyncCosmeticToggle;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -43,9 +50,9 @@ public class TestSlots
 	static final Map<Integer, TreeSet<String>> rendered = new ConcurrentHashMap<>();
 	static volatile int actorTicks = 0, playerTicks = 0;
 
-	static Item create(boolean crown)
+	static Item create(boolean crown, ResourceLocation id)
 	{
-		Item item = new TestAccessory();
+		Item item = new TestAccessory(id);
 		if (crown) { CROWN = item; }
 		else { PACK = item; }
 		return item;
@@ -99,7 +106,7 @@ public class TestSlots
 	/** Gives health and two more rings. */
 	static class TestAccessory extends AccessoryItem
 	{
-		TestAccessory() { super(new Item.Properties().stacksTo(1)); }
+		TestAccessory(ResourceLocation id) { super(new Item.Properties().stacksTo(1).setId(ResourceKey.create(Registries.ITEM, id))); }
 
 		@Override public void tick(ItemStack stack, SlotReference slot)
 		{
@@ -120,23 +127,27 @@ public class TestSlots
 	/** Gold on the head, diamond on the back. */
 	static class BlockRenderer implements AccessoryRenderer
 	{
-		@Override public <M extends LivingEntity> void render(ItemStack stack, SlotReference slot, PoseStack poses, EntityModel<M> model, MultiBufferSource buffers,
-				int light, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float headYaw, float headPitch)
+		@Override public <S extends LivingEntityRenderState> void render(AccessoryRenderState accessory, S state, EntityModel<S> model, PoseStack poses, SubmitNodeCollector buffers)
 		{
+			if (!(state instanceof AvatarRenderState player)) { return; }
+			ItemStack stack = accessory.getStateData(AccessoriesRenderStateKeys.ITEM_STACK);
+			SlotPath slot = accessory.getStateData(AccessoriesRenderStateKeys.SLOT_PATH);
 			boolean cosmetic = slot.slotName().equals(HEAD) && stack.getItem() == PACK;
-			rendered.computeIfAbsent(slot.entity().getId(), (id) -> new TreeSet<>()).add(slot.slotName() + slot.slot() + (cosmetic ? " cosmetic" : ""));
-			draw(stack.getItem() == CROWN, poses, buffers, light);
+			rendered.computeIfAbsent(player.id, (id) -> new TreeSet<>()).add(slot.slotName() + slot.index() + (cosmetic ? " cosmetic" : ""));
+			draw(stack.getItem() == CROWN, poses, buffers, state.lightCoords);
 		}
 	}
 
-	static void draw(boolean crown, PoseStack poses, MultiBufferSource buffers, int light)
+	static void draw(boolean crown, PoseStack poses, SubmitNodeCollector buffers, int light)
 	{
 		poses.pushPose();
 		poses.translate(0.0f, crown ? -0.75f : 0.3f, crown ? 0.0f : 0.35f);
 		poses.mulPose(Axis.XP.rotationDegrees(180.0f));
 		poses.scale(0.8f, 0.8f, 0.8f);
-		Minecraft.getInstance().getItemRenderer().renderStatic(new ItemStack(crown ? Items.GOLD_BLOCK : Items.DIAMOND_BLOCK), ItemDisplayContext.FIXED,
-				light, OverlayTexture.NO_OVERLAY, poses, buffers, Minecraft.getInstance().level, 0);
+		ItemStackRenderState item = new ItemStackRenderState();
+		Minecraft.getInstance().getItemModelResolver().updateForTopItem(item, new ItemStack(crown ? Items.GOLD_BLOCK : Items.DIAMOND_BLOCK), ItemDisplayContext.FIXED,
+				Minecraft.getInstance().level, null, 0);
+		item.submit(poses, buffers, light, OverlayTexture.NO_OVERLAY, 0);
 		poses.popPose();
 	}
 }

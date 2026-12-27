@@ -24,13 +24,19 @@ public class TestEvents
 		SlotTest.serverTick(event.getServer());
 	}
 
-	@EventBusSubscriber(modid = "mocap_accessories", bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+	@EventBusSubscriber(modid = "mocap_accessories", value = Dist.CLIENT)
 	public static class Setup
 	{
 		@SubscribeEvent public static void register(RegisterEvent event)
 		{
-			event.register(Registries.ITEM, ResourceLocation.parse("mocap_accessories:crown"), () -> TestSlots.create(true));
-			event.register(Registries.ITEM, ResourceLocation.parse("mocap_accessories:pack"), () -> TestSlots.create(false));
+			register(event, "crown", true);
+			register(event, "pack", false);
+		}
+
+		private static void register(RegisterEvent event, String name, boolean crown)
+		{
+			ResourceLocation id = ResourceLocation.fromNamespaceAndPath("mocap_accessories", name);
+			event.register(Registries.ITEM, id, () -> TestSlots.create(crown, id));
 		}
 
 		@SubscribeEvent public static void setup(FMLClientSetupEvent event)
